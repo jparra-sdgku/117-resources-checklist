@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Django Project Checklist</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0F1117; --bg2: #161820; --bg3: #1E2030; --border: #2A2D3E;
+    --border2: #353849; --text: #CDD6F4; --text2: #A6ADC8; --text3: #6C7086;
+    --accent: #89B4FA; --accent2: #B4BEFE; --green: #A6E3A1; --yellow: #F9E2AF;
+    --red: #F38BA8; --teal: #94E2D5; --purple: #CBA6F7; --orange: #FAB387;
+    --font: 'IBM Plex Sans', sans-serif; --mono: 'IBM Plex Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.7; min-height: 100vh; }
+
+  /* ── TOP NAV ── */
+  .top-nav { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 100; }
+  .top-nav .brand { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; }
+  .top-nav .nav-links { display: flex; gap: 8px; }
+  .nav-pill { font-family: var(--mono); font-size: 11px; padding: 5px 14px; border-radius: 20px; text-decoration: none; transition: all 0.15s; border: 1px solid var(--border); color: var(--text3); }
+  .nav-pill:hover { color: var(--text); border-color: var(--border2); }
+  .nav-pill.active { background: rgba(137,180,250,0.1); border-color: rgba(137,180,250,0.3); color: var(--accent); }
+  .nav-pill.flash { background: rgba(203,166,247,0.08); border-color: rgba(203,166,247,0.2); color: var(--purple); }
+  .nav-pill.flash:hover { background: rgba(203,166,247,0.14); }
+
+  /* ── LAYOUT ── */
+  .page-wrap { max-width: 960px; margin: 0 auto; padding: 3rem 2rem 6rem; }
+
+  /* ── HERO ── */
+  .hero { margin-bottom: 3rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+  .hero-badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--teal); background: rgba(148,226,213,0.08); border: 1px solid rgba(148,226,213,0.2); padding: 4px 12px; border-radius: 20px; margin-bottom: 1rem; }
+  .hero h1 { font-size: 2.4rem; font-weight: 300; line-height: 1.2; margin-bottom: 0.75rem; letter-spacing: -0.02em; }
+  .hero h1 span { color: var(--accent); font-weight: 600; }
+  .hero p { font-size: 15px; color: var(--text2); max-width: 600px; line-height: 1.85; }
+  .hero-meta { display: flex; gap: 2rem; margin-top: 1.25rem; flex-wrap: wrap; }
+  .hero-meta-item { font-family: var(--mono); font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
+  .hero-meta-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-track { display: flex; gap: 0; margin-bottom: 3rem; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .pt-item { flex: 1; padding: 12px 10px; text-align: center; border-right: 1px solid var(--border); background: var(--bg2); cursor: pointer; transition: background 0.15s; text-decoration: none; display: block; }
+  .pt-item:last-child { border-right: none; }
+  .pt-item:hover { background: var(--bg3); }
+  .pt-item .pt-num { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-bottom: 3px; }
+  .pt-item .pt-label { font-size: 11px; color: var(--text2); font-weight: 500; }
+  .pt-item.phase-1 .pt-num { color: var(--accent); }
+  .pt-item.phase-2 .pt-num { color: var(--green); }
+  .pt-item.phase-3 .pt-num { color: var(--purple); }
+
+  /* ── SECTION HEADERS ── */
+  .phase-header { display: flex; align-items: center; gap: 14px; margin-bottom: 1.5rem; margin-top: 3rem; }
+  .phase-header:first-of-type { margin-top: 0; }
+  .phase-badge { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; flex-shrink: 0; }
+  .phase-badge.p1 { background: rgba(137,180,250,0.1); border: 1px solid rgba(137,180,250,0.2); color: var(--accent); }
+  .phase-badge.p2 { background: rgba(166,227,161,0.08); border: 1px solid rgba(166,227,161,0.2); color: var(--green); }
+  .phase-badge.p3 { background: rgba(203,166,247,0.08); border: 1px solid rgba(203,166,247,0.2); color: var(--purple); }
+  .phase-title { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+  .phase-desc { font-size: 13px; color: var(--text3); margin-top: 2px; }
+
+  /* ── CHECKLIST ── */
+  .checklist { display: flex; flex-direction: column; gap: 6px; margin-bottom: 2rem; }
+  .check-item { display: grid; grid-template-columns: 28px 1fr; gap: 0; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; transition: border-color 0.15s; }
+  .check-item:hover { border-color: var(--border2); }
+  .check-item.done { border-color: rgba(166,227,161,0.2); background: rgba(166,227,161,0.03); }
+  .check-box { display: flex; align-items: flex-start; justify-content: center; padding-top: 14px; border-right: 1px solid var(--border); }
+  .check-item.done .check-box { border-right-color: rgba(166,227,161,0.15); }
+  .cb-inner { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border2); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+  .check-item.done .cb-inner { background: rgba(166,227,161,0.2); border-color: var(--green); }
+  .cb-check { display: none; color: var(--green); font-size: 11px; font-weight: 700; }
+  .check-item.done .cb-check { display: block; }
+  .check-content { padding: 12px 16px; }
+  .check-main { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .check-step { font-family: var(--mono); font-size: 10px; color: var(--text3); flex-shrink: 0; min-width: 40px; }
+  .check-action { font-size: 14px; color: var(--text); font-weight: 500; }
+  .check-desc { font-size: 13px; color: var(--text3); margin-top: 3px; line-height: 1.6; }
+  .check-code { display: inline-block; font-family: var(--mono); font-size: 12px; color: var(--accent2); background: var(--bg3); border: 1px solid var(--border2); padding: 1px 7px; border-radius: 4px; margin-top: 5px; }
+  .check-code.cmd { color: var(--green); background: rgba(166,227,161,0.05); border-color: rgba(166,227,161,0.15); }
+
+  /* ── FILE TREE MINI ── */
+  .mini-tree { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 10px 0 4px; font-family: var(--mono); font-size: 12px; line-height: 2; color: var(--text2); }
+  .mt-folder { color: var(--accent); }
+  .mt-new { color: var(--green); }
+  .mt-comment { color: #585b70; font-style: italic; }
+
+  /* ── DIVIDER ── */
+  .section-divider { height: 1px; background: var(--border); margin: 2.5rem 0; }
+
+  /* ── VERIFY BOX ── */
+  .verify-box { background: rgba(166,227,161,0.05); border: 1px solid rgba(166,227,161,0.2); border-radius: 10px; padding: 1.1rem 1.4rem; margin: 1.5rem 0; }
+  .vb-title { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--green); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+  .vb-row { display: flex; align-items: baseline; gap: 12px; padding: 5px 0; border-bottom: 1px solid rgba(166,227,161,0.1); }
+  .vb-row:last-child { border-bottom: none; }
+  .vb-url { font-family: var(--mono); font-size: 12px; color: var(--accent2); min-width: 280px; }
+  .vb-result { font-size: 13px; color: var(--text2); }
+
+  /* ── PATTERN BOX ── */
+  .pattern-box { background: rgba(203,166,247,0.05); border: 1px solid rgba(203,166,247,0.2); border-radius: 10px; padding: 1.1rem 1.4rem; margin: 1.5rem 0; }
+  .pb-title { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--purple); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+  .pb-body { font-size: 13.5px; color: var(--text2); line-height: 1.8; }
+
+  /* ── FOOTER ── */
+  .page-footer { border-top: 1px solid var(--border); padding: 2rem; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--text3); margin-top: 4rem; }
+  .page-footer a { color: var(--accent); text-decoration: none; }
+
+  /* ── PROGRESS COUNTER ── */
+  .progress-counter { display: flex; align-items: center; gap: 12px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; margin-bottom: 2rem; }
+  .pc-bar-wrap { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .pc-bar { height: 100%; background: var(--green); border-radius: 3px; transition: width 0.3s ease; width: 0%; }
+  .pc-label { font-family: var(--mono); font-size: 11px; color: var(--text3); flex-shrink: 0; }
+  .pc-count { font-family: var(--mono); font-size: 13px; color: var(--green); font-weight: 500; flex-shrink: 0; min-width: 50px; }
+
+  @media (max-width: 600px) {
+    .progress-track { flex-direction: column; }
+    .pt-item { border-right: none; border-bottom: 1px solid var(--border); }
+    .vb-row { flex-direction: column; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── TOP NAV ── -->
+<nav class="top-nav">
+  <div class="brand">Django Quick Reference</div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-pill active">✓ Checklist</a>
+    <a href="flashcards.html" class="nav-pill flash">⚡ Flashcards</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- ── HERO ── -->
+  <div class="hero">
+    <div class="hero-badge">● Django Project Setup</div>
+    <h1>New Project <span>Checklist</span></h1>
+    <p>
+      Every Django project follows the same sequence of steps. Use this checklist every
+      time you start a new project. Check each item as you complete it — the progress bar
+      at the top tracks where you are.
+    </p>
+    <div class="hero-meta">
+      <div class="hero-meta-item"><div class="hero-meta-dot"></div> 3 phases</div>
+      <div class="hero-meta-item"><div class="hero-meta-dot"></div> 2 apps</div>
+      <div class="hero-meta-item"><div class="hero-meta-dot"></div> Goal: two apps with working routes and navigation</div>
+    </div>
+  </div>
+
+  <!-- ── PROGRESS ── -->
+  <div class="progress-counter">
+    <span class="pc-label">Progress</span>
+    <div class="pc-bar-wrap"><div class="pc-bar" id="progressBar"></div></div>
+    <span class="pc-count" id="progressCount">0 / 0</span>
+  </div>
+
+  <!-- ── PHASE NAV ── -->
+  <div class="progress-track">
+    <a href="#phase1" class="pt-item phase-1"><div class="pt-num">Phase 1</div><div class="pt-label">Environment</div></a>
+    <a href="#phase2" class="pt-item phase-2"><div class="pt-num">Phase 2</div><div class="pt-label">First App — pages</div></a>
+    <a href="#phase3" class="pt-item phase-3"><div class="pt-num">Phase 3</div><div class="pt-label">Second App — portfolio</div></a>
+  </div>
+
+
+  <!-- ════════════════════════════════════════════
+       PHASE 1 — ENVIRONMENT & PROJECT
+  ════════════════════════════════════════════ -->
+  <div id="phase1">
+    <div class="phase-header">
+      <div class="phase-badge p1">Phase 1</div>
+      <div>
+        <div class="phase-title">Environment &amp; Project Setup</div>
+        <div class="phase-desc">These steps are identical for every Django project you will ever create.</div>
+      </div>
+    </div>
+
+    <div class="checklist">
+
+      <div class="check-item" data-id="1">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">1.1</span>
+            <span class="check-action">Create and navigate to your project folder</span>
+          </div>
+          <div class="check-desc">Create a new empty folder for the project and open it in your terminal.</div>
+          <div><span class="check-code cmd">mkdir my-project &amp;&amp; cd my-project</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="2">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">1.2</span>
+            <span class="check-action">Create the virtual environment</span>
+          </div>
+          <div class="check-desc">Creates a private, isolated Python environment inside the <code>env/</code> folder. All packages you install will go here, not into your global Python.</div>
+          <div><span class="check-code cmd">python -m venv env</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="3">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">1.3</span>
+            <span class="check-action">Activate the virtual environment</span>
+          </div>
+          <div class="check-desc">Switches your terminal to use the private Python inside <code>env/</code>. Your prompt will show <code>(env)</code> when active. You must do this every time you open a new terminal.</div>
+          <div><span class="check-code cmd">env\Scripts\activate</span> &nbsp;<span style="color:var(--text3);font-size:12px">Windows</span></div>
+          <div style="margin-top:4px"><span class="check-code cmd">source env/bin/activate</span> &nbsp;<span style="color:var(--text3);font-size:12px">macOS / Linux</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="4">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">1.4</span>
+            <span class="check-action">Install Django</span>
+          </div>
+          <div class="check-desc">Downloads and installs Django into your virtual environment. Confirm it worked with <code>django-admin --version</code>.</div>
+          <div><span class="check-code cmd">pip install django</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="5">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">1.5</span>
+            <span class="check-action">Create the Django project</span>
+          </div>
+          <div class="check-desc">Generates the project scaffold: <code>config/</code> folder with <code>settings.py</code>, <code>urls.py</code>, and <code>manage.py</code> at the root. The dot at the end is required — it tells Django to use the current folder.</div>
+          <div><span class="check-code cmd">django-admin startproject config .</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="6">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">1.6</span>
+            <span class="check-action">Verify — run the development server</span>
+          </div>
+          <div class="check-desc">Start the server and visit <code>http://127.0.0.1:8000</code>. You should see Django's welcome page. If you do, the project scaffold is working correctly.</div>
+          <div><span class="check-code cmd">python manage.py runserver</span></div>
+        </div>
+      </div>
+
+    </div><!-- /checklist -->
+  </div><!-- /phase1 -->
+
+  <div class="section-divider"></div>
+
+
+  <!-- ════════════════════════════════════════════
+       PHASE 2 — FIRST APP: pages
+  ════════════════════════════════════════════ -->
+  <div id="phase2">
+    <div class="phase-header">
+      <div class="phase-badge p2">Phase 2</div>
+      <div>
+        <div class="phase-title">First App — <code style="color:var(--green)">pages</code></div>
+        <div class="phase-desc">Handles static pages: About Me, Experience, and Contact.</div>
+      </div>
+    </div>
+
+    <div class="checklist">
+
+      <div class="check-item" data-id="7">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.1</span>
+            <span class="check-action">Create the app</span>
+          </div>
+          <div class="check-desc">Generates the <code>pages/</code> folder with all its boilerplate files: <code>views.py</code>, <code>models.py</code>, <code>admin.py</code>, and more.</div>
+          <div><span class="check-code cmd">python manage.py startapp pages</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="8">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.2</span>
+            <span class="check-action">Register the app in INSTALLED_APPS</span>
+          </div>
+          <div class="check-desc">Open <code>config/settings.py</code> and add <code>'pages'</code> to the <code>INSTALLED_APPS</code> list. Without this, Django ignores the app entirely.</div>
+          <div><span class="check-code">'pages',  # add to INSTALLED_APPS in config/settings.py</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="9">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.3</span>
+            <span class="check-action">Configure TEMPLATES DIRS in settings.py</span>
+          </div>
+          <div class="check-desc">Tells Django where to look for HTML template files. Update the <code>'DIRS'</code> key inside the <code>TEMPLATES</code> list.</div>
+          <div><span class="check-code">'DIRS': [BASE_DIR / 'templates'],</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="10">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.4</span>
+            <span class="check-action">Configure static files in settings.py</span>
+          </div>
+          <div class="check-desc">Tells Django where to find CSS, images, and JavaScript. Add these two lines at the bottom of <code>settings.py</code>. No trailing comma on <code>STATIC_URL</code>.</div>
+          <div><span class="check-code">STATIC_URL = '/static/'</span></div>
+          <div style="margin-top:4px"><span class="check-code">STATICFILES_DIRS = [BASE_DIR / 'static']</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="11">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.5</span>
+            <span class="check-action">Create the folder structure at root level</span>
+          </div>
+          <div class="check-desc">Both <code>templates/</code> and <code>static/</code> must be at the same level as <code>manage.py</code> — not inside any app folder. Copy your CSS files into <code>static/css/</code>.</div>
+          <div class="mini-tree">
+            <span class="mt-folder">your-project/</span><br>
+            &nbsp;&nbsp;<span class="mt-new">├── templates/pages/</span>&nbsp;&nbsp;<span class="mt-comment">← root level</span><br>
+            &nbsp;&nbsp;<span class="mt-new">└── static/css/</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mt-comment">← paste your CSS files here</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="12">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.6</span>
+            <span class="check-action">Create templates/pages/base.html with # placeholder links</span>
+          </div>
+          <div class="check-desc">The shared layout blueprint that all pages will inherit. Use <code>href="#"</code> in the nav for now — <code>{% url %}</code> requires URL names that don't exist yet. Start with <code>{% load static %}</code> on the very first line.</div>
+          <div><span class="check-code">{% load static %}  ← must be line 1</span></div>
+          <div style="margin-top:4px"><span class="check-code">&lt;a href="#"&gt;About Me&lt;/a&gt;  ← placeholder for now</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="13">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.7</span>
+            <span class="check-action">Write view functions in pages/views.py</span>
+          </div>
+          <div class="check-desc">Write the view functions <strong>before</strong> creating URL patterns. A URL pattern references a view by name — if the function doesn't exist yet, Django raises an <code>AttributeError</code> on startup.</div>
+          <div><span class="check-code">def about_me_view(request):</span></div>
+          <div style="margin-top:4px"><span class="check-code">def experience_view(request):</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="14">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.8</span>
+            <span class="check-action">Create pages/urls.py — the app-level router</span>
+          </div>
+          <div class="check-desc">Django does not generate this file — you create it. Define the URL patterns for each view. The <code>name=</code> argument is what <code>{% url 'name' %}</code> uses in templates.</div>
+          <div><span class="check-code">path('', views.about_me_view, name='about_me'),</span></div>
+          <div style="margin-top:4px"><span class="check-code">path('experience/', views.experience_view, name='experience'),</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="15">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.9</span>
+            <span class="check-action">Register pages/urls.py in config/urls.py</span>
+          </div>
+          <div class="check-desc">Do this <strong>after</strong> creating <code>pages/urls.py</code> — <code>include()</code> needs that file to already exist. This is what connects the global router to the app router.</div>
+          <div><span class="check-code">path('', include('pages.urls')),</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="16">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.10</span>
+            <span class="check-action">Create the page templates</span>
+          </div>
+          <div class="check-desc">Each template must start with <code>{% extends 'pages/base.html' %}</code> — include the subfolder name. Without it Django raises a <code>TemplateDoesNotExist</code> error.</div>
+          <div><span class="check-code">templates/pages/about_me.html</span></div>
+          <div style="margin-top:4px"><span class="check-code">templates/pages/experience.html</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="17">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">2.11</span>
+            <span class="check-action">Upgrade base.html — replace # with {% url %} tags</span>
+          </div>
+          <div class="check-desc">Now that URL names exist in <code>pages/urls.py</code>, replace the placeholder <code>#</code> links with dynamic <code>{% url 'name' %}</code> tags. If a URL name doesn't exist yet, keep it as <code>#</code>.</div>
+          <div><span class="check-code">&lt;a href="{% url 'about_me' %}"&gt;About Me&lt;/a&gt;</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="verify-box">
+      <div class="vb-title">✓ Verify Phase 2</div>
+      <div class="vb-row"><span class="vb-url">http://127.0.0.1:8000/</span><span class="vb-result">About Me page — styled, nav visible</span></div>
+      <div class="vb-row"><span class="vb-url">http://127.0.0.1:8000/experience/</span><span class="vb-result">Experience page — styled, nav visible</span></div>
+    </div>
+
+  </div><!-- /phase2 -->
+
+  <div class="section-divider"></div>
+
+
+  <!-- ════════════════════════════════════════════
+       PHASE 3 — SECOND APP: portfolio
+  ════════════════════════════════════════════ -->
+  <div id="phase3">
+    <div class="phase-header">
+      <div class="phase-badge p3">Phase 3</div>
+      <div>
+        <div class="phase-title">Second App — <code style="color:var(--purple)">portfolio</code></div>
+        <div class="phase-desc">Same pattern as Phase 2 — different app name, different template subfolder, different URL prefix.</div>
+      </div>
+    </div>
+
+    <div class="pattern-box">
+      <div class="pb-title">🔁 The Pattern Repeats</div>
+      <div class="pb-body">
+        Every new app in Django follows the exact same sequence: create → register →
+        views → urls.py local → register in config/urls.py → templates → update nav.
+        The only things that change are the app name, the template subfolder name, and
+        the URL paths. Pay attention to these three things and the rest is identical.
+      </div>
+    </div>
+
+    <div class="checklist">
+
+      <div class="check-item" data-id="18">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">3.1</span>
+            <span class="check-action">Create the portfolio app</span>
+          </div>
+          <div class="check-desc">Same command as before — just a different name. Generates the <code>portfolio/</code> folder with all its boilerplate files.</div>
+          <div><span class="check-code cmd">python manage.py startapp portfolio</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="19">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">3.2</span>
+            <span class="check-action">Register portfolio in INSTALLED_APPS</span>
+          </div>
+          <div class="check-desc">Open <code>config/settings.py</code> and add <code>'portfolio'</code> below <code>'pages'</code>. Every app must be registered before Django can see its templates and models.</div>
+          <div><span class="check-code">'portfolio',  # add below 'pages'</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="20">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">3.3</span>
+            <span class="check-action">Create templates/portfolio/ subfolder</span>
+          </div>
+          <div class="check-desc">The template subfolder must match the app name. This is what prevents Django from loading the wrong template when two apps have files with the same name.</div>
+          <div class="mini-tree">
+            <span class="mt-folder">templates/</span><br>
+            &nbsp;&nbsp;<span class="mt-folder">├── pages/</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mt-comment">← already exists</span><br>
+            &nbsp;&nbsp;<span class="mt-new">└── portfolio/</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mt-comment">← create this now</span><br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="mt-new">└── projects_list.html</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="21">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">3.4</span>
+            <span class="check-action">Write view functions in portfolio/views.py</span>
+          </div>
+          <div class="check-desc">Same rule as before — views first, URL patterns second. The view renders a template from the <code>portfolio/</code> subfolder, not <code>pages/</code>.</div>
+          <div><span class="check-code">def projects_list_view(request):</span></div>
+          <div style="margin-top:4px"><span class="check-code">&nbsp;&nbsp;&nbsp;&nbsp;return render(request, 'portfolio/projects_list.html')</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="22">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">3.5</span>
+            <span class="check-action">Create portfolio/urls.py — the app-level router</span>
+          </div>
+          <div class="check-desc">Each app has its own <code>urls.py</code>. The URL path prefix keeps portfolio routes organized and separate from pages routes.</div>
+          <div><span class="check-code">path('projects/', views.projects_list_view, name='projects'),</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="23">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">3.6</span>
+            <span class="check-action">Register portfolio/urls.py in config/urls.py</span>
+          </div>
+          <div class="check-desc">Add a second <code>include()</code> line below the pages one. Each app's URL file must be individually registered in the global router — Django does not discover them automatically.</div>
+          <div><span class="check-code">path('', include('pages.urls')),&nbsp;&nbsp;&nbsp;&nbsp;# already there</span></div>
+          <div style="margin-top:4px"><span class="check-code">path('', include('portfolio.urls')),  # add this</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="24">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">3.7</span>
+            <span class="check-action">Create templates/portfolio/projects_list.html</span>
+          </div>
+          <div class="check-desc">This template still extends <code>pages/base.html</code> — the blueprint is shared across the entire site regardless of which app the template belongs to.</div>
+          <div><span class="check-code">{% extends 'pages/base.html' %}  ← shared blueprint</span></div>
+          <div style="margin-top:4px"><span class="check-code">{% block content %} ... {% endblock %}</span></div>
+        </div>
+      </div>
+
+      <div class="check-item" data-id="25">
+        <div class="check-box"><div class="cb-inner"><span class="cb-check">✓</span></div></div>
+        <div class="check-content">
+          <div class="check-main">
+            <span class="check-step">3.8</span>
+            <span class="check-action">Upgrade the Projects nav link in base.html</span>
+          </div>
+          <div class="check-desc">The URL name <code>'projects'</code> now exists in <code>portfolio/urls.py</code>. Replace the <code>#</code> placeholder with the real <code>{% url %}</code> tag. All four nav links should now be dynamic.</div>
+          <div><span class="check-code">&lt;a href="{% url 'projects' %}"&gt;Projects&lt;/a&gt;</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="verify-box">
+      <div class="vb-title">✓ Verify Phase 3 — Full Navigation Check</div>
+      <div class="vb-row"><span class="vb-url">http://127.0.0.1:8000/</span><span class="vb-result">About Me — nav links all working</span></div>
+      <div class="vb-row"><span class="vb-url">http://127.0.0.1:8000/experience/</span><span class="vb-result">Experience — styled</span></div>
+      <div class="vb-row"><span class="vb-url">http://127.0.0.1:8000/projects/</span><span class="vb-result">Projects — styled, from portfolio app</span></div>
+      <div class="vb-row"><span class="vb-url">http://127.0.0.1:8000/admin/</span><span class="vb-result">Django admin login page</span></div>
+    </div>
+
+    <div class="pattern-box" style="margin-top:1.5rem">
+      <div class="pb-title">🎯 Key differences between apps — always check these three</div>
+      <div class="pb-body">
+        <strong style="color:var(--text)">1. App name</strong> → used in <code>INSTALLED_APPS</code> and <code>include('app.urls')</code><br>
+        <strong style="color:var(--text)">2. Template subfolder</strong> → must match the app name: <code>templates/portfolio/</code><br>
+        <strong style="color:var(--text)">3. URL name</strong> → defined with <code>name=</code> in <code>urls.py</code>, used in <code>{% url 'name' %}</code> in templates
+      </div>
+    </div>
+
+  </div><!-- /phase3 -->
+
+</div><!-- /page-wrap -->
+
+<footer class="page-footer">
+  Django Quick Reference &nbsp;·&nbsp;
+  <a href="flashcards.html">⚡ Go to Flashcards →</a>
+</footer>
+
+<script>
+  // ── Checkbox toggle ──
+  const items = document.querySelectorAll('.check-item');
+  const total = items.length;
+  const saved = JSON.parse(localStorage.getItem('django-checklist') || '{}');
+
+  function updateProgress() {
+    const done = document.querySelectorAll('.check-item.done').length;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressCount').textContent = done + ' / ' + total;
+  }
+
+  items.forEach(item => {
+    const id = item.dataset.id;
+    if (saved[id]) item.classList.add('done');
+
+    item.querySelector('.cb-inner').addEventListener('click', () => {
+      item.classList.toggle('done');
+      const state = JSON.parse(localStorage.getItem('django-checklist') || '{}');
+      state[id] = item.classList.contains('done');
+      localStorage.setItem('django-checklist', JSON.stringify(state));
+      updateProgress();
+    });
+  });
+
+  updateProgress();
+</script>
+</body>
+</html>

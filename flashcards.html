@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Django Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0F1117; --bg2: #161820; --bg3: #1E2030; --border: #2A2D3E;
+    --border2: #353849; --text: #CDD6F4; --text2: #A6ADC8; --text3: #6C7086;
+    --accent: #89B4FA; --accent2: #B4BEFE; --green: #A6E3A1; --yellow: #F9E2AF;
+    --red: #F38BA8; --teal: #94E2D5; --purple: #CBA6F7; --orange: #FAB387;
+    --font: 'IBM Plex Sans', sans-serif; --mono: 'IBM Plex Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.7; min-height: 100vh; }
+
+  /* ── TOP NAV ── */
+  .top-nav { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 100; }
+  .top-nav .brand { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; }
+  .top-nav .nav-links { display: flex; gap: 8px; }
+  .nav-pill { font-family: var(--mono); font-size: 11px; padding: 5px 14px; border-radius: 20px; text-decoration: none; transition: all 0.15s; border: 1px solid var(--border); color: var(--text3); }
+  .nav-pill:hover { color: var(--text); border-color: var(--border2); }
+  .nav-pill.active { background: rgba(203,166,247,0.1); border-color: rgba(203,166,247,0.3); color: var(--purple); }
+  .nav-pill.check { background: rgba(137,180,250,0.08); border-color: rgba(137,180,250,0.2); color: var(--accent); }
+  .nav-pill.check:hover { background: rgba(137,180,250,0.14); }
+
+  /* ── LAYOUT ── */
+  .page-wrap { max-width: 960px; margin: 0 auto; padding: 3rem 2rem 6rem; }
+
+  /* ── HERO ── */
+  .hero { margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+  .hero-badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--purple); background: rgba(203,166,247,0.08); border: 1px solid rgba(203,166,247,0.2); padding: 4px 12px; border-radius: 20px; margin-bottom: 1rem; }
+  .hero h1 { font-size: 2.4rem; font-weight: 300; line-height: 1.2; margin-bottom: 0.75rem; letter-spacing: -0.02em; }
+  .hero h1 span { color: var(--purple); font-weight: 600; }
+  .hero p { font-size: 15px; color: var(--text2); max-width: 580px; line-height: 1.85; }
+
+  /* ── CATEGORY TABS ── */
+  .cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 2rem; }
+  .cat-tab { font-family: var(--mono); font-size: 11px; padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border); color: var(--text3); cursor: pointer; transition: all 0.15s; background: var(--bg2); }
+  .cat-tab:hover { color: var(--text); border-color: var(--border2); }
+  .cat-tab.active { color: var(--text); border-color: var(--border2); background: var(--bg3); }
+  .cat-tab[data-cat="commands"].active { color: var(--green); border-color: rgba(166,227,161,0.3); background: rgba(166,227,161,0.05); }
+  .cat-tab[data-cat="concepts"].active { color: var(--accent); border-color: rgba(137,180,250,0.3); background: rgba(137,180,250,0.05); }
+  .cat-tab[data-cat="errors"].active { color: var(--red); border-color: rgba(243,139,168,0.3); background: rgba(243,139,168,0.05); }
+  .cat-tab[data-cat="tags"].active { color: var(--purple); border-color: rgba(203,166,247,0.3); background: rgba(203,166,247,0.05); }
+
+  /* ── STATS BAR ── */
+  .stats-bar { display: flex; gap: 16px; margin-bottom: 2rem; flex-wrap: wrap; }
+  .stat-pill { font-family: var(--mono); font-size: 11px; padding: 5px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg2); color: var(--text3); }
+  .stat-pill span { color: var(--text); font-weight: 500; }
+  .stat-pill.known span { color: var(--green); }
+  .stat-pill.review span { color: var(--yellow); }
+
+  /* ── CARD GRID ── */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+
+  /* ── FLASHCARD ── */
+  .flashcard { perspective: 1000px; height: 200px; cursor: pointer; }
+  .flashcard.tall { height: 240px; }
+  .fc-inner { position: relative; width: 100%; height: 100%; transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
+  .flashcard.flipped .fc-inner { transform: rotateY(180deg); }
+  .fc-front, .fc-back { position: absolute; inset: 0; border-radius: 12px; border: 1px solid var(--border); padding: 20px; backface-visibility: hidden; display: flex; flex-direction: column; }
+  .fc-front { background: var(--bg2); justify-content: space-between; }
+  .fc-back { background: var(--bg3); transform: rotateY(180deg); justify-content: space-between; }
+
+  /* Card categories */
+  .flashcard[data-cat="commands"] .fc-front { border-color: rgba(166,227,161,0.2); }
+  .flashcard[data-cat="commands"] .fc-back { border-color: rgba(166,227,161,0.3); background: rgba(166,227,161,0.04); }
+  .flashcard[data-cat="concepts"] .fc-front { border-color: rgba(137,180,250,0.2); }
+  .flashcard[data-cat="concepts"] .fc-back { border-color: rgba(137,180,250,0.3); background: rgba(137,180,250,0.04); }
+  .flashcard[data-cat="errors"] .fc-front { border-color: rgba(243,139,168,0.2); }
+  .flashcard[data-cat="errors"] .fc-back { border-color: rgba(243,139,168,0.3); background: rgba(243,139,168,0.04); }
+  .flashcard[data-cat="tags"] .fc-front { border-color: rgba(203,166,247,0.2); }
+  .flashcard[data-cat="tags"] .fc-back { border-color: rgba(203,166,247,0.3); background: rgba(203,166,247,0.04); }
+
+  .fc-cat { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  .flashcard[data-cat="commands"] .fc-cat { color: var(--green); }
+  .flashcard[data-cat="concepts"] .fc-cat { color: var(--accent); }
+  .flashcard[data-cat="errors"] .fc-cat { color: var(--red); }
+  .flashcard[data-cat="tags"] .fc-cat { color: var(--purple); }
+
+  .fc-question { font-size: 15px; font-weight: 500; color: var(--text); line-height: 1.5; flex: 1; display: flex; align-items: center; }
+  .fc-hint { font-size: 11px; color: var(--text3); font-family: var(--mono); text-align: center; }
+
+  .fc-answer { font-size: 13.5px; color: var(--text2); line-height: 1.7; flex: 1; display: flex; align-items: center; }
+  .fc-answer code { font-family: var(--mono); font-size: 12px; color: var(--accent2); background: var(--bg); border: 1px solid var(--border2); padding: 1px 6px; border-radius: 3px; }
+  .fc-answer strong { color: var(--text); }
+
+  .fc-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .fc-mark-btn { font-family: var(--mono); font-size: 10px; padding: 3px 10px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text3); cursor: pointer; transition: all 0.15s; }
+  .fc-mark-btn.known { border-color: rgba(166,227,161,0.3); color: var(--green); background: rgba(166,227,161,0.08); }
+  .fc-mark-btn.review { border-color: rgba(249,226,175,0.3); color: var(--yellow); background: rgba(249,226,175,0.08); }
+  .fc-num { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+  /* ── HIDDEN CARDS ── */
+  .flashcard.hidden { display: none; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text3); font-size: 14px; display: none; }
+  .empty-state.visible { display: block; }
+
+  /* ── FOOTER ── */
+  .page-footer { border-top: 1px solid var(--border); padding: 2rem; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--text3); margin-top: 4rem; }
+  .page-footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .card-grid { grid-template-columns: 1fr; }
+    .flashcard { height: auto; min-height: 180px; }
+    .flashcard.tall { height: auto; min-height: 220px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── TOP NAV ── -->
+<nav class="top-nav">
+  <div class="brand">Django Quick Reference</div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-pill check">✓ Checklist</a>
+    <a href="flashcards.html" class="nav-pill active">⚡ Flashcards</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- ── HERO ── -->
+  <div class="hero">
+    <div class="hero-badge">⚡ Study Mode</div>
+    <h1>Django <span>Flashcards</span></h1>
+    <p>Click any card to reveal the answer. Mark cards as <strong style="color:var(--green)">Known</strong> or <strong style="color:var(--yellow)">Review</strong> to track what you still need to study.</p>
+  </div>
+
+  <!-- ── CATEGORY TABS ── -->
+  <div class="cat-tabs">
+    <div class="cat-tab active" data-cat="all">All cards</div>
+    <div class="cat-tab" data-cat="commands">🟢 Commands</div>
+    <div class="cat-tab" data-cat="concepts">🔵 Concepts</div>
+    <div class="cat-tab" data-cat="errors">🔴 Common Errors</div>
+    <div class="cat-tab" data-cat="tags">🟣 Template Tags</div>
+  </div>
+
+  <!-- ── STATS ── -->
+  <div class="stats-bar">
+    <div class="stat-pill">Total: <span id="totalCount">0</span></div>
+    <div class="stat-pill known">Known: <span id="knownCount">0</span></div>
+    <div class="stat-pill review">Review: <span id="reviewCount">0</span></div>
+  </div>
+
+  <!-- ── CARD GRID ── -->
+  <div class="card-grid" id="cardGrid">
+
+    <!-- ════ COMMANDS ════ -->
+
+    <div class="flashcard" data-cat="commands" data-id="c1">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Command</div>
+          <div class="fc-question">How do you create a virtual environment named <code>env</code>?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Command</div>
+          <div class="fc-answer"><code>python -m venv env</code><br><br>Creates an isolated Python environment in a folder named <code>env/</code>. All packages installed here stay separate from your global Python.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="c1">Mark as known</button>
+            <span class="fc-num">1</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="commands" data-id="c2">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Command</div>
+          <div class="fc-question">How do you activate the virtual environment on Windows?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Command</div>
+          <div class="fc-answer"><code>env\Scripts\activate</code><br><br>After activation your terminal prompt shows <code>(env)</code>. You must activate the environment every time you open a new terminal session.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="c2">Mark as known</button>
+            <span class="fc-num">2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="commands" data-id="c3">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Command</div>
+          <div class="fc-question">What command creates the Django project scaffold?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Command</div>
+          <div class="fc-answer"><code>django-admin startproject config .</code><br><br>The <strong>dot at the end</strong> is required — it places the files in the current directory instead of creating a nested folder.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="c3">Mark as known</button>
+            <span class="fc-num">3</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="commands" data-id="c4">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Command</div>
+          <div class="fc-question">What command creates a new Django app called <code>pages</code>?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Command</div>
+          <div class="fc-answer"><code>python manage.py startapp pages</code><br><br>Use <code>manage.py</code> (not <code>django-admin</code>) because <code>manage.py</code> is project-aware — it knows your specific <code>settings.py</code>.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="c4">Mark as known</button>
+            <span class="fc-num">4</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="commands" data-id="c5">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Command</div>
+          <div class="fc-question">What are the two migration commands and what order do you run them?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Command</div>
+          <div class="fc-answer"><strong>1.</strong> <code>python manage.py makemigrations</code> — reads your models and generates a migration file.<br><br><strong>2.</strong> <code>python manage.py migrate</code> — applies the migration file to create the actual database tables.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="c5">Mark as known</button>
+            <span class="fc-num">5</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="commands" data-id="c6">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Command</div>
+          <div class="fc-question">How do you create a Django admin superuser?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Command</div>
+          <div class="fc-answer"><code>python manage.py createsuperuser</code><br><br>Django will prompt for a username, email, and password. The password is hidden as you type — this is normal. Log in at <code>/admin</code> after running the server.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="c6">Mark as known</button>
+            <span class="fc-num">6</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="commands" data-id="c7">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Command</div>
+          <div class="fc-question">How do you start the Django development server?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Command</div>
+          <div class="fc-answer"><code>python manage.py runserver</code><br><br>Visit <code>http://127.0.0.1:8000</code> in your browser. Stop the server with <strong>Ctrl + C</strong> in the terminal.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="c7">Mark as known</button>
+            <span class="fc-num">7</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ════ CONCEPTS ════ -->
+
+    <div class="flashcard" data-cat="concepts" data-id="k1">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-question">What is the difference between a Django <strong>project</strong> and an <strong>app</strong>?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-answer">A <strong>project</strong> is the entire web application — the container with global settings and the URL router. There is only one.<br><br>An <strong>app</strong> is a self-contained module that handles one specific feature. A project can have many apps.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="k1">Mark as known</button>
+            <span class="fc-num">8</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="concepts" data-id="k2">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-question">What is a Django <strong>view</strong> and what two things must it always have?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-answer">A view is a Python function that handles an HTTP request and returns an HTTP response.<br><br><strong>1.</strong> It always receives <code>request</code> as its first argument.<br><strong>2.</strong> It always returns a response — usually via <code>render()</code>.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="k2">Mark as known</button>
+            <span class="fc-num">9</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="concepts" data-id="k3">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-question">Why does every Django project need <strong>two</strong> <code>urls.py</code> files?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-answer"><strong>config/urls.py</strong> — the global router. Receives every request and forwards it to the right app using <code>include()</code>.<br><br><strong>pages/urls.py</strong> — the app router. Defines the specific paths and maps them to view functions. You create this file yourself.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="k3">Mark as known</button>
+            <span class="fc-num">10</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="concepts" data-id="k4">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-question">What is <strong>template inheritance</strong> and what file enables it?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-answer">Template inheritance lets child templates reuse the structure of a parent template. The parent defines the layout with <code>{% block %}</code> placeholders. The child fills in those placeholders.<br><br>The parent file is <code>base.html</code> — the shared blueprint for the entire site.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="k4">Mark as known</button>
+            <span class="fc-num">11</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="concepts" data-id="k5">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-question">What is the Django <strong>ORM</strong> and why is it useful?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-answer">ORM stands for <strong>Object-Relational Mapper</strong>. It translates between Python objects and the database so you never write raw SQL.<br><br>Example: instead of <code>SELECT * FROM projects ORDER BY year DESC</code> you write <code>Project.objects.all().order_by('-year')</code>.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="k5">Mark as known</button>
+            <span class="fc-num">12</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="concepts" data-id="k6">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-question">What is a <strong>migration</strong> in Django and why do you need two commands?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-answer">A migration is the bridge between your Python model and the actual database table.<br><br><strong>makemigrations</strong> reads your model and <em>generates a file</em> describing the changes.<br><strong>migrate</strong> reads that file and <em>applies it</em> to create or alter the real table.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="k6">Mark as known</button>
+            <span class="fc-num">13</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="concepts" data-id="k7">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-question">What is a <strong>context dictionary</strong> in a view and what does it do?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-answer">A context dictionary is the third argument passed to <code>render()</code>. It is a Python dictionary whose keys become variable names available in the template.<br><br>Example: <code>{'projects': projects_list}</code> lets you use <code>{{ projects }}</code> in the HTML.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="k7">Mark as known</button>
+            <span class="fc-num">14</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="concepts" data-id="k8">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-question">Why does each app need its own <strong>template subfolder</strong>?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-answer">To avoid <strong>namespace collision</strong>. If two apps both have a file named <code>about.html</code> at the same level inside <code>templates/</code>, Django loads whichever it finds first — often the wrong one.<br><br>Using <code>templates/pages/</code> and <code>templates/portfolio/</code> makes each path unique.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="k8">Mark as known</button>
+            <span class="fc-num">15</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="concepts" data-id="k9">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-question">What is a <strong>ManyToManyField</strong> and when do you use it?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Concept</div>
+          <div class="fc-answer">A relationship where one record can be linked to <em>many</em> records of another model, and vice versa.<br><br>Example: one Project can have many Skills, and one Skill can belong to many Projects.<br><br>Access in templates with <code>project.skills.all</code>.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="k9">Mark as known</button>
+            <span class="fc-num">16</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ════ ERRORS ════ -->
+
+    <div class="flashcard" data-cat="errors" data-id="e1">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-question"><code>NameError: name 'response' is not defined</code><br>What causes this and how do you fix it?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-answer"><strong>Cause:</strong> Using <code>response()</code> instead of <code>render()</code> in views.py.<br><br><strong>Fix:</strong> Change to <code>render(request, 'template.html')</code> and verify the import at the top: <code>from django.shortcuts import render</code></div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="e1">Mark as known</button>
+            <span class="fc-num">17</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="errors" data-id="e2">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-question"><code>TemplateDoesNotExist: base.html</code><br>What causes this?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-answer"><strong>Cause:</strong> The child template uses <code>{% extends 'base.html' %}</code> without the subfolder name.<br><br><strong>Fix:</strong> Use the full path: <code>{% extends 'pages/base.html' %}</code><br><br>The subfolder name is always required because <code>base.html</code> lives at <code>templates/pages/base.html</code>.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="e2">Mark as known</button>
+            <span class="fc-num">18</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="errors" data-id="e3">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-question"><code>TemplateSyntaxError: Invalid block tag 'static'</code><br>What causes this?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-answer"><strong>Cause:</strong> Missing <code>{% load static %}</code> at the top of the template.<br><br><strong>Fix:</strong> Add <code>{% load static %}</code> as the <em>very first line</em> of any template that uses <code>{% static '...' %}</code>.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="e3">Mark as known</button>
+            <span class="fc-num">19</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="errors" data-id="e4">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-question"><code>NoReverseMatch: 'about_me' is not a registered namespace</code><br>What causes this?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-answer"><strong>Cause:</strong> Using <code>{% url 'about_me' %}</code> in a template but the URL name doesn't exist yet — either <code>pages/urls.py</code> is missing or not included in <code>config/urls.py</code>.<br><br><strong>Fix:</strong> Use <code>href="#"</code> until the URL patterns are registered.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="e4">Mark as known</button>
+            <span class="fc-num">20</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="errors" data-id="e5">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-question">Django crashes with a confusing error related to <code>STATIC_URL</code>. What is probably wrong?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-answer"><strong>Cause:</strong> A trailing comma turned the string into a tuple.<br><br><code>STATIC_URL = '/static/',</code> ✗ — tuple<br><code>STATIC_URL = '/static/'</code> ✓ — string<br><br>In Python, a value followed by a comma becomes a tuple even without brackets.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="e5">Mark as known</button>
+            <span class="fc-num">21</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="errors" data-id="e6">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-question"><code>AttributeError: module 'pages.views' has no attribute 'about__me_view'</code><br>What is wrong?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-answer"><strong>Cause:</strong> Double underscore in the URL pattern: <code>views.about__me_view</code><br><br><strong>Fix:</strong> Use a single underscore: <code>views.about_me_view</code><br><br>The function name in <code>urls.py</code> must match exactly what is defined in <code>views.py</code>.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="e6">Mark as known</button>
+            <span class="fc-num">22</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="errors" data-id="e7">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-question"><code>ImportError: Cannot use ImageField because Pillow is not installed</code><br>How do you fix it?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Common Error</div>
+          <div class="fc-answer"><strong>Cause:</strong> Django's <code>ImageField</code> requires the Pillow library which is not installed by default.<br><br><strong>Fix:</strong> Run <code>pip install Pillow</code> inside your active virtual environment, then run <code>makemigrations</code> again.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="e7">Mark as known</button>
+            <span class="fc-num">23</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ════ TEMPLATE TAGS ════ -->
+
+    <div class="flashcard" data-cat="tags" data-id="t1">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-question">What is the difference between <code>{% ... %}</code> and <code>{{ ... }}</code> in Django templates?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-answer"><code>{% ... %}</code> — <strong>Tags</strong>: perform logic or actions (load a library, define a block, loop, check a condition). They do not produce visible output directly.<br><br><code>{{ ... }}</code> — <strong>Variables</strong>: output data as visible text on the page.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="t1">Mark as known</button>
+            <span class="fc-num">24</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="tags" data-id="t2">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-question">What does <code>{% load static %}</code> do and where must it go?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-answer">It activates the static file tag library, enabling the use of <code>{% static '...' %}</code> to reference CSS, images, and JS files.<br><br>It must be the <strong>very first line</strong> of any template that uses static files — before even <code>&lt;!DOCTYPE html&gt;</code>.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="t2">Mark as known</button>
+            <span class="fc-num">25</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="tags" data-id="t3">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-question">What does <code>{% url 'name' %}</code> do and why is it better than hardcoding paths?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-answer">It generates a URL by looking up the route <strong>name</strong> defined in <code>urls.py</code>.<br><br>If you later rename a path (e.g. <code>/about/</code> → <code>/profile/</code>), you only update <code>urls.py</code>. All <code>{% url %}</code> tags update automatically — no broken links.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="t3">Mark as known</button>
+            <span class="fc-num">26</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="tags" data-id="t4">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-question">What does <code>{% extends 'pages/base.html' %}</code> do?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-answer">It declares that this template inherits the entire layout from <code>base.html</code>. Django merges the two files — the child fills in the <code>{% block %}</code> placeholders defined in the parent.<br><br>Must be the <strong>first tag</strong> in the file. The subfolder name is always required.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="t4">Mark as known</button>
+            <span class="fc-num">27</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="tags" data-id="t5">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-question">What does <code>{% csrf_token %}</code> do and what happens if you forget it?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-answer">It generates a hidden security token inside HTML forms to protect against Cross-Site Request Forgery attacks.<br><br>Without it, every form submission returns a <strong>403 Forbidden</strong> error. It must be placed immediately inside every <code>&lt;form&gt;</code> tag.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="t5">Mark as known</button>
+            <span class="fc-num">28</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="tags" data-id="t6">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-question">How do you loop through a list of projects in a Django template?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-answer"><code>{% for project in projects %}</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>&lt;p&gt;{{ project.name }}&lt;/p&gt;</code><br><code>{% endfor %}</code><br><br>Where <code>projects</code> is the key from the context dictionary passed by the view. Always close with <code>{% endfor %}</code>.</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="t6">Mark as known</button>
+            <span class="fc-num">29</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flashcard" data-cat="tags" data-id="t7">
+      <div class="fc-inner">
+        <div class="fc-front">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-question">What does the <code>|</code> pipe character do in <code>{{ now|date:"Y" }}</code>?</div>
+          <div class="fc-hint">tap to reveal</div>
+        </div>
+        <div class="fc-back">
+          <div class="fc-cat">Template Tag</div>
+          <div class="fc-answer">The pipe applies a <strong>filter</strong> that transforms a variable's value before displaying it.<br><br><code>{{ now|date:"Y" }}</code> → outputs the current year (e.g. <code>2025</code>)<br><code>{{ name|upper }}</code> → converts text to UPPERCASE<br><code>{{ value|default:"N/A" }}</code> → shows fallback if value is empty</div>
+          <div class="fc-footer">
+            <button class="fc-mark-btn" data-id="t7">Mark as known</button>
+            <span class="fc-num">30</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /card-grid -->
+
+  <div class="empty-state" id="emptyState">No cards match this filter.</div>
+
+</div><!-- /page-wrap -->
+
+<footer class="page-footer">
+  Django Quick Reference &nbsp;·&nbsp;
+  <a href="index.html">← Back to Checklist</a>
+</footer>
+
+<script>
+  // ── State ──
+  const marks = JSON.parse(localStorage.getItem('django-flashmarks') || '{}');
+
+  // ── Flip cards ──
+  document.querySelectorAll('.flashcard').forEach(card => {
+    card.addEventListener('click', e => {
+      if (e.target.classList.contains('fc-mark-btn')) return;
+      card.classList.toggle('flipped');
+    });
+  });
+
+  // ── Mark buttons ──
+  document.querySelectorAll('.fc-mark-btn').forEach(btn => {
+    const id = btn.dataset.id;
+    if (marks[id] === 'known') { btn.textContent = '✓ Known'; btn.classList.add('known'); }
+    else if (marks[id] === 'review') { btn.textContent = '↩ Review'; btn.classList.add('review'); }
+
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const current = marks[id];
+      if (!current) {
+        marks[id] = 'known';
+        btn.textContent = '✓ Known';
+        btn.classList.add('known');
+        btn.classList.remove('review');
+      } else if (current === 'known') {
+        marks[id] = 'review';
+        btn.textContent = '↩ Review';
+        btn.classList.add('review');
+        btn.classList.remove('known');
+      } else {
+        delete marks[id];
+        btn.textContent = 'Mark as known';
+        btn.classList.remove('known', 'review');
+      }
+      localStorage.setItem('django-flashmarks', JSON.stringify(marks));
+      updateStats();
+    });
+  });
+
+  // ── Category filter ──
+  const tabs = document.querySelectorAll('.cat-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const cat = tab.dataset.cat;
+      let visible = 0;
+      document.querySelectorAll('.flashcard').forEach(card => {
+        if (cat === 'all' || card.dataset.cat === cat) {
+          card.classList.remove('hidden');
+          visible++;
+        } else {
+          card.classList.add('hidden');
+          card.classList.remove('flipped');
+        }
+      });
+      document.getElementById('emptyState').classList.toggle('visible', visible === 0);
+      updateStats();
+    });
+  });
+
+  // ── Stats ──
+  function updateStats() {
+    const visible = document.querySelectorAll('.flashcard:not(.hidden)');
+    let known = 0, review = 0;
+    visible.forEach(card => {
+      const id = card.dataset.id;
+      if (marks[id] === 'known') known++;
+      else if (marks[id] === 'review') review++;
+    });
+    document.getElementById('totalCount').textContent = visible.length;
+    document.getElementById('knownCount').textContent = known;
+    document.getElementById('reviewCount').textContent = review;
+  }
+
+  updateStats();
+</script>
+</body>
+</html>
