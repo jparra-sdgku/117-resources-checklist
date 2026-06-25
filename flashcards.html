@@ -57,15 +57,18 @@
   .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 
   /* ── FLASHCARD ── */
-  .flashcard { perspective: 1000px; height: 200px; cursor: pointer; }
-  .flashcard.tall { height: 240px; }
-  .fc-inner { position: relative; width: 100%; height: 100%; transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
-  .flashcard.flipped .fc-inner { transform: rotateY(180deg); }
-  .fc-front, .fc-back { position: absolute; inset: 0; border-radius: 12px; border: 1px solid var(--border); padding: 20px; backface-visibility: hidden; display: flex; flex-direction: column; }
-  .fc-front { background: var(--bg2); justify-content: space-between; }
-  .fc-back { background: var(--bg3); transform: rotateY(180deg); justify-content: space-between; }
+  .flashcard { cursor: pointer; position: relative; }
+  .fc-inner { position: relative; width: 100%; }
+  .fc-front, .fc-back { width: 100%; border-radius: 12px; border: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 10px; transition: opacity 0.25s ease, transform 0.25s ease; }
+  .fc-front { background: var(--bg2); }
+  .fc-back { background: var(--bg3); display: none; }
 
   /* Card categories */
+  /* Flipped state — hide front, show back */
+  .flashcard.flipped .fc-front { display: none; }
+  .flashcard.flipped .fc-back { display: flex; }
+
+  /* Category border colors */
   .flashcard[data-cat="commands"] .fc-front { border-color: rgba(166,227,161,0.2); }
   .flashcard[data-cat="commands"] .fc-back { border-color: rgba(166,227,161,0.3); background: rgba(166,227,161,0.04); }
   .flashcard[data-cat="concepts"] .fc-front { border-color: rgba(137,180,250,0.2); }
@@ -81,10 +84,9 @@
   .flashcard[data-cat="errors"] .fc-cat { color: var(--red); }
   .flashcard[data-cat="tags"] .fc-cat { color: var(--purple); }
 
-  .fc-question { font-size: 15px; font-weight: 500; color: var(--text); line-height: 1.5; flex: 1; display: flex; align-items: center; }
-  .fc-hint { font-size: 11px; color: var(--text3); font-family: var(--mono); text-align: center; }
-
-  .fc-answer { font-size: 13.5px; color: var(--text2); line-height: 1.7; flex: 1; display: flex; align-items: center; }
+  .fc-question { font-size: 15px; font-weight: 500; color: var(--text); line-height: 1.55; }
+  .fc-hint { font-size: 11px; color: var(--text3); font-family: var(--mono); text-align: right; }
+  .fc-answer { font-size: 13.5px; color: var(--text2); line-height: 1.75; }
   .fc-answer code { font-family: var(--mono); font-size: 12px; color: var(--accent2); background: var(--bg); border: 1px solid var(--border2); padding: 1px 6px; border-radius: 3px; }
   .fc-answer strong { color: var(--text); }
 
@@ -107,8 +109,6 @@
 
   @media (max-width: 600px) {
     .card-grid { grid-template-columns: 1fr; }
-    .flashcard { height: auto; min-height: 180px; }
-    .flashcard.tall { height: auto; min-height: 220px; }
   }
 </style>
 </head>
